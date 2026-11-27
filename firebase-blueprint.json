@@ -1,0 +1,485 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated student or staff user profile stored in Firestore.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Authentication UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 150
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student"]
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "rollNumber": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "AdminProfile": {
+      "title": "AdminProfile",
+      "description": "Authorized campus administrator or department administrator profile.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 150
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "department_admin"]
+        },
+        "assignedDepartment": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "assignedDepartment", "isActive", "createdAt", "updatedAt"]
+    },
+    "Counter": {
+      "title": "Counter",
+      "description": "Atomic sequential counter for unique complaint IDs.",
+      "type": "object",
+      "properties": {
+        "lastNumber": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["lastNumber", "updatedAt"]
+    },
+    "Complaint": {
+      "title": "Complaint",
+      "description": "Private student complaint record with building/hostel/room details.",
+      "type": "object",
+      "properties": {
+        "complaintId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 12,
+          "pattern": "^CV[0-9]{4,8}$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "isAnonymous": {
+          "type": "boolean"
+        },
+        "studentName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "studentEmail": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Hostel",
+            "Classroom",
+            "Canteen",
+            "Transportation",
+            "Wi-Fi and Internet",
+            "Laboratory",
+            "Library",
+            "Other facilities"
+          ]
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["Low", "Medium", "High", "Urgent"]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 2000
+        },
+        "locationType": {
+          "type": "string",
+          "enum": ["College", "Hostel", "Other campus facility"]
+        },
+        "collegeBuilding": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "collegeFloor": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "collegeRoomNumber": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "hostelName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "hostelBlock": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "hostelFloor": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "hostelRoomNumber": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "facilityName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "specificLocation": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "additionalLocationDetails": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "locationKey": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "locationSummary": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 250
+        },
+        "assignedDepartment": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Submitted", "Under Review", "In Progress", "Resolved", "Rejected"]
+        },
+        "adminResponse": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "feedbackSubmitted": {
+          "type": "boolean"
+        },
+        "aiSuggestedCategory": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "aiSuggestedPriority": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "aiSentiment": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "complaintId",
+        "ownerUid",
+        "isAnonymous",
+        "studentName",
+        "studentEmail",
+        "category",
+        "priority",
+        "description",
+        "locationType",
+        "locationKey",
+        "locationSummary",
+        "assignedDepartment",
+        "status",
+        "adminResponse",
+        "feedbackSubmitted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicTracking": {
+      "title": "PublicTracking",
+      "description": "Sanitized public tracking projection without student PII or private admin identifiers.",
+      "type": "object",
+      "properties": {
+        "complaintId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 12,
+          "pattern": "^CV[0-9]{4,8}$"
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["Low", "Medium", "High", "Urgent"]
+        },
+        "locationType": {
+          "type": "string",
+          "enum": ["College", "Hostel", "Other campus facility"]
+        },
+        "locationSummary": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 250
+        },
+        "assignedDepartment": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Submitted", "Under Review", "In Progress", "Resolved", "Rejected"]
+        },
+        "adminResponse": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "timeline": {
+          "type": "array",
+          "description": "Bounded timeline entries (max 25)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "complaintId",
+        "category",
+        "priority",
+        "locationType",
+        "locationSummary",
+        "assignedDepartment",
+        "status",
+        "adminResponse",
+        "timeline",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ComplaintHistory": {
+      "title": "ComplaintHistory",
+      "description": "Immutable status and assignment history log for a complaint.",
+      "type": "object",
+      "properties": {
+        "complaintId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 12,
+          "pattern": "^CV[0-9]{4,8}$"
+        },
+        "previousStatus": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "newStatus": {
+          "type": "string",
+          "enum": ["Submitted", "Under Review", "In Progress", "Resolved", "Rejected"]
+        },
+        "previousDepartment": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "newDepartment": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "adminUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "adminEmail": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "officialResponse": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "complaintId",
+        "previousStatus",
+        "newStatus",
+        "previousDepartment",
+        "newDepartment",
+        "adminUid",
+        "adminEmail",
+        "officialResponse",
+        "timestamp"
+      ]
+    },
+    "Feedback": {
+      "title": "Feedback",
+      "description": "Post-resolution student satisfaction feedback keyed by complaintId to prevent duplicates.",
+      "type": "object",
+      "properties": {
+        "complaintId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 12,
+          "pattern": "^CV[0-9]{4,8}$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "rating": {
+          "type": "integer"
+        },
+        "satisfactionLevel": {
+          "type": "string",
+          "enum": ["Very satisfied", "Satisfied", "Neutral", "Dissatisfied", "Very dissatisfied"]
+        },
+        "comments": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "assignedDepartment": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "complaintId",
+        "ownerUid",
+        "rating",
+        "satisfactionLevel",
+        "comments",
+        "assignedDepartment",
+        "category",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Private student/user account metadata."
+    },
+    "/adminProfiles/{uid}": {
+      "schema": { "$ref": "#/entities/AdminProfile" },
+      "description": "Authorized campus administrator and department administrator records."
+    },
+    "/counters/{counterId}": {
+      "schema": { "$ref": "#/entities/Counter" },
+      "description": "Sequential complaint ID counters (e.g., counters/complaints)."
+    },
+    "/complaints/{complaintId}": {
+      "schema": { "$ref": "#/entities/Complaint" },
+      "description": "Full complaint records with location, anonymity, and ownership."
+    },
+    "/publicTracking/{complaintId}": {
+      "schema": { "$ref": "#/entities/PublicTracking" },
+      "description": "Zero-PII public complaint tracking projections keyed by CVxxxx."
+    },
+    "/complaintHistory/{historyId}": {
+      "schema": { "$ref": "#/entities/ComplaintHistory" },
+      "description": "Immutable audit trail of complaint status and department updates."
+    },
+    "/feedback/{complaintId}": {
+      "schema": { "$ref": "#/entities/Feedback" },
+      "description": "Student satisfaction feedback keyed by complaintId (one per resolved complaint)."
+    }
+  }
+}

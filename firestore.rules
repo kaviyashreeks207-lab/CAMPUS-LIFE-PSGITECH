@@ -1,0 +1,400 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isSuperAdmin() {
+      return isVerifiedEmail() && request.auth.token.email == 'kaviyashreeks207@gmail.com';
+    }
+
+    function isAdmin() {
+      return isSuperAdmin() || (
+        isVerifiedEmail()
+        && exists(/databases/$(database)/documents/adminProfiles/$(request.auth.uid))
+        && get(/databases/$(database)/documents/adminProfiles/$(request.auth.uid)).data.isActive == true
+      );
+    }
+
+    function isFullAdmin() {
+      return isSuperAdmin() || (
+        isVerifiedEmail()
+        && exists(/databases/$(database)/documents/adminProfiles/$(request.auth.uid))
+        && get(/databases/$(database)/documents/adminProfiles/$(request.auth.uid)).data.isActive == true
+        && get(/databases/$(database)/documents/adminProfiles/$(request.auth.uid)).data.role == 'admin'
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidComplaintId(id) {
+      return id is string && id.size() >= 6 && id.size() <= 12 && id.matches('^CV[0-9]{4,8}$');
+    }
+
+    function isOptStr(val, maxLen) {
+      return val == null || (val is string && val.size() <= maxLen);
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUser(data) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'email', 'photoURL', 'role', 'department', 'rollNumber', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'displayName', 'email', 'photoURL', 'role', 'department', 'rollNumber', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.uid)
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+      && data.email is string && data.email.size() >= 3 && data.email.size() <= 150
+      && data.photoURL is string && data.photoURL.size() <= 500
+      && data.role == 'student'
+      && data.department is string && data.department.size() <= 100
+      && data.rollNumber is string && data.rollNumber.size() <= 40
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminProfile(data) {
+      return data.keys().hasAll([
+        'uid', 'email', 'displayName', 'role', 'assignedDepartment', 'isActive', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'email', 'displayName', 'role', 'assignedDepartment', 'isActive', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.uid)
+      && data.email is string && data.email.size() >= 3 && data.email.size() <= 150
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+      && data.role in ['admin', 'department_admin']
+      && data.assignedDepartment is string && data.assignedDepartment.size() >= 2 && data.assignedDepartment.size() <= 100
+      && data.isActive is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidCounter(data) {
+      return data.keys().hasAll(['lastNumber', 'updatedAt'])
+      && data.keys().hasOnly(['lastNumber', 'updatedAt'])
+      && data.lastNumber is int
+      && data.lastNumber >= 1
+      && data.lastNumber <= 99999999
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidComplaint(data) {
+      return data.keys().hasAll([
+        'complaintId', 'ownerUid', 'isAnonymous', 'studentName', 'studentEmail',
+        'category', 'priority', 'description', 'locationType',
+        'collegeBuilding', 'department', 'collegeFloor', 'collegeRoomNumber',
+        'hostelName', 'hostelBlock', 'hostelFloor', 'hostelRoomNumber',
+        'facilityName', 'specificLocation', 'additionalLocationDetails',
+        'locationKey', 'locationSummary', 'assignedDepartment',
+        'status', 'adminResponse', 'feedbackSubmitted',
+        'aiSuggestedCategory', 'aiSuggestedPriority', 'aiSentiment',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'complaintId', 'ownerUid', 'isAnonymous', 'studentName', 'studentEmail',
+        'category', 'priority', 'description', 'locationType',
+        'collegeBuilding', 'department', 'collegeFloor', 'collegeRoomNumber',
+        'hostelName', 'hostelBlock', 'hostelFloor', 'hostelRoomNumber',
+        'facilityName', 'specificLocation', 'additionalLocationDetails',
+        'locationKey', 'locationSummary', 'assignedDepartment',
+        'status', 'adminResponse', 'feedbackSubmitted',
+        'aiSuggestedCategory', 'aiSuggestedPriority', 'aiSentiment',
+        'createdAt', 'updatedAt'
+      ])
+      && isValidComplaintId(data.complaintId)
+      && isValidId(data.ownerUid)
+      && data.isAnonymous is bool
+      && data.studentName is string && data.studentName.size() <= 100
+      && data.studentEmail is string && data.studentEmail.size() <= 150
+      && data.category in [
+        'Hostel', 'Classroom', 'Canteen', 'Transportation',
+        'Wi-Fi and Internet', 'Laboratory', 'Library', 'Other facilities'
+      ]
+      && data.priority in ['Low', 'Medium', 'High', 'Urgent']
+      && data.description is string && data.description.size() >= 20 && data.description.size() <= 2000
+      && data.locationType in ['College', 'Hostel', 'Other campus facility']
+      && isOptStr(data.collegeBuilding, 100)
+      && isOptStr(data.department, 100)
+      && isOptStr(data.collegeFloor, 20)
+      && isOptStr(data.collegeRoomNumber, 30)
+      && isOptStr(data.hostelName, 100)
+      && isOptStr(data.hostelBlock, 30)
+      && isOptStr(data.hostelFloor, 20)
+      && isOptStr(data.hostelRoomNumber, 30)
+      && isOptStr(data.facilityName, 120)
+      && isOptStr(data.specificLocation, 150)
+      && isOptStr(data.additionalLocationDetails, 300)
+      && data.locationKey is string && data.locationKey.size() >= 3 && data.locationKey.size() <= 200
+      && data.locationSummary is string && data.locationSummary.size() >= 3 && data.locationSummary.size() <= 250
+      && data.assignedDepartment is string && data.assignedDepartment.size() >= 2 && data.assignedDepartment.size() <= 100
+      && data.status in ['Submitted', 'Under Review', 'In Progress', 'Resolved', 'Rejected']
+      && data.adminResponse is string && data.adminResponse.size() <= 2000
+      && data.feedbackSubmitted is bool
+      && isOptStr(data.aiSuggestedCategory, 60)
+      && isOptStr(data.aiSuggestedPriority, 30)
+      && isOptStr(data.aiSentiment, 40)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicTracking(data) {
+      return data.keys().hasAll([
+        'complaintId', 'category', 'priority', 'locationType', 'locationSummary',
+        'assignedDepartment', 'status', 'adminResponse', 'timeline', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'complaintId', 'category', 'priority', 'locationType', 'locationSummary',
+        'assignedDepartment', 'status', 'adminResponse', 'timeline', 'createdAt', 'updatedAt'
+      ])
+      && isValidComplaintId(data.complaintId)
+      && data.category is string && data.category.size() >= 2 && data.category.size() <= 60
+      && data.priority in ['Low', 'Medium', 'High', 'Urgent']
+      && data.locationType in ['College', 'Hostel', 'Other campus facility']
+      && data.locationSummary is string && data.locationSummary.size() >= 3 && data.locationSummary.size() <= 250
+      && data.assignedDepartment is string && data.assignedDepartment.size() >= 2 && data.assignedDepartment.size() <= 100
+      && data.status in ['Submitted', 'Under Review', 'In Progress', 'Resolved', 'Rejected']
+      && data.adminResponse is string && data.adminResponse.size() <= 2000
+      && data.timeline is list && data.timeline.size() >= 1 && data.timeline.size() <= 25
+      && data.timeline[0] is map
+      && data.timeline[0].keys().hasAll(['status', 'department', 'note', 'timestamp'])
+      && data.timeline[0].keys().hasOnly(['status', 'department', 'note', 'timestamp'])
+      && data.timeline[0].status is string && data.timeline[0].status.size() <= 40
+      && data.timeline[0].department is string && data.timeline[0].department.size() <= 100
+      && data.timeline[0].note is string && data.timeline[0].note.size() <= 500
+      && data.timeline[0].timestamp is string && data.timeline[0].timestamp.size() <= 60
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidHistory(data) {
+      return data.keys().hasAll([
+        'complaintId', 'previousStatus', 'newStatus', 'previousDepartment',
+        'newDepartment', 'adminUid', 'adminEmail', 'officialResponse', 'timestamp'
+      ])
+      && data.keys().hasOnly([
+        'complaintId', 'previousStatus', 'newStatus', 'previousDepartment',
+        'newDepartment', 'adminUid', 'adminEmail', 'officialResponse', 'timestamp'
+      ])
+      && isValidComplaintId(data.complaintId)
+      && data.previousStatus is string && data.previousStatus.size() <= 40
+      && data.newStatus in ['Submitted', 'Under Review', 'In Progress', 'Resolved', 'Rejected']
+      && data.previousDepartment is string && data.previousDepartment.size() <= 100
+      && data.newDepartment is string && data.newDepartment.size() <= 100
+      && isValidId(data.adminUid)
+      && data.adminEmail is string && data.adminEmail.size() <= 150
+      && data.officialResponse is string && data.officialResponse.size() <= 2000
+      && data.timestamp is timestamp;
+    }
+
+    function isValidFeedback(data) {
+      return data.keys().hasAll([
+        'complaintId', 'ownerUid', 'rating', 'satisfactionLevel',
+        'comments', 'assignedDepartment', 'category', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'complaintId', 'ownerUid', 'rating', 'satisfactionLevel',
+        'comments', 'assignedDepartment', 'category', 'createdAt'
+      ])
+      && isValidComplaintId(data.complaintId)
+      && isValidId(data.ownerUid)
+      && data.rating is int && data.rating >= 1 && data.rating <= 5
+      && data.satisfactionLevel in [
+        'Very satisfied', 'Satisfied', 'Neutral', 'Dissatisfied', 'Very dissatisfied'
+      ]
+      && data.comments is string && data.comments.size() <= 1000
+      && data.assignedDepartment is string && data.assignedDepartment.size() <= 100
+      && data.category is string && data.category.size() <= 60
+      && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid)
+        && isOwner(uid)
+        && isValidUser(incoming())
+        && incoming().uid == uid
+        && incoming().role == 'student'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(uid)
+        && isOwner(uid)
+        && isValidUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().role == existing().role
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'photoURL', 'department', 'rollNumber', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /adminProfiles/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid)
+        && isFullAdmin()
+        && isValidAdminProfile(incoming())
+        && incoming().uid == uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(uid)
+        && isFullAdmin()
+        && isValidAdminProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'role', 'assignedDepartment', 'isActive', 'updatedAt'
+        ]);
+      allow delete: if isValidId(uid) && isFullAdmin() && uid != request.auth.uid;
+    }
+
+    match /counters/{counterId} {
+      allow get: if isSignedIn() && counterId == 'complaints';
+      allow list: if false;
+      allow create: if isSignedIn()
+        && counterId == 'complaints'
+        && isValidCounter(incoming())
+        && incoming().lastNumber == 1
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && counterId == 'complaints'
+        && isValidCounter(incoming())
+        && incoming().lastNumber == existing().lastNumber + 1
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /complaints/{complaintId} {
+      allow get: if isValidComplaintId(complaintId)
+        && isSignedIn()
+        && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn()
+        && (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow create: if isValidComplaintId(complaintId)
+        && isSignedIn()
+        && isValidComplaint(incoming())
+        && incoming().complaintId == complaintId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().status == 'Submitted'
+        && incoming().adminResponse == ''
+        && incoming().feedbackSubmitted == false
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/publicTracking/$(complaintId));
+      allow update: if isValidComplaintId(complaintId)
+        && isSignedIn()
+        && isValidComplaint(incoming())
+        && incoming().complaintId == existing().complaintId
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'assignedDepartment', 'adminResponse', 'priority', 'updatedAt'
+          ]))
+          || (
+            existing().ownerUid == request.auth.uid
+            && existing().status == 'Resolved'
+            && existing().feedbackSubmitted == false
+            && incoming().feedbackSubmitted == true
+            && incoming().diff(existing()).affectedKeys().hasOnly(['feedbackSubmitted', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /publicTracking/{complaintId} {
+      allow get: if isValidComplaintId(complaintId);
+      allow list: if false;
+      allow create: if isValidComplaintId(complaintId)
+        && isSignedIn()
+        && isValidPublicTracking(incoming())
+        && incoming().complaintId == complaintId
+        && incoming().status == 'Submitted'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/complaints/$(complaintId))
+        && getAfter(/databases/$(database)/documents/complaints/$(complaintId)).data.ownerUid == request.auth.uid;
+      allow update: if isValidComplaintId(complaintId)
+        && isAdmin()
+        && isValidPublicTracking(incoming())
+        && incoming().complaintId == existing().complaintId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'priority', 'assignedDepartment', 'adminResponse', 'timeline', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /complaintHistory/{historyId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(historyId)
+        && isSignedIn()
+        && isValidHistory(incoming())
+        && incoming().adminUid == request.auth.uid
+        && incoming().timestamp == request.time
+        && (
+          isAdmin()
+          || (
+            incoming().previousStatus == 'None'
+            && incoming().newStatus == 'Submitted'
+            && existsAfter(/databases/$(database)/documents/complaints/$(incoming().complaintId))
+            && getAfter(/databases/$(database)/documents/complaints/$(incoming().complaintId)).data.ownerUid == request.auth.uid
+          )
+        );
+      allow update, delete: if false;
+    }
+
+    match /feedback/{complaintId} {
+      allow get: if isValidComplaintId(complaintId)
+        && isSignedIn()
+        && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn()
+        && (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow create: if isValidComplaintId(complaintId)
+        && isSignedIn()
+        && isValidFeedback(incoming())
+        && incoming().complaintId == complaintId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/complaints/$(complaintId))
+        && get(/databases/$(database)/documents/complaints/$(complaintId)).data.ownerUid == request.auth.uid
+        && get(/databases/$(database)/documents/complaints/$(complaintId)).data.status == 'Resolved';
+      allow update, delete: if false;
+    }
+  }
+}

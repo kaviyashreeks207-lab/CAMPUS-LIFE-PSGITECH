@@ -1,0 +1,6 @@
+{
+  "name": "CAMPUS VOICE 2.0",
+  "description": "Smart Student Feedback and Complaint Management System for PSG Institute of Technology and Applied Research (PSG iTech), Coimbatore.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
